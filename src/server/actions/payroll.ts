@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { todayWIB } from "@/lib/time";
 
 async function requireAdmin() {
   const session = await auth.api.getSession({
@@ -62,8 +63,7 @@ export async function getMonthlyPayrollRecap(
 
   const startDate = new Date(year, month - 1, 1, 0, 0, 0, 0);
   const endDate = new Date(year, month, 0, 23, 59, 59, 999);
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const todayStart = todayWIB();
 
   const [employees, assignments] = await Promise.all([
     prisma.user.findMany({

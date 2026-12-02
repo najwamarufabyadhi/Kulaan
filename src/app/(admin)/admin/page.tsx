@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { formatDateShort, formatTime } from "@/lib/time";
+import { formatDateShort, formatTime, todayWIB } from "@/lib/time";
 import { Badge } from "@/components/ui/badge";
 import {
   Users,
@@ -25,8 +25,7 @@ export const metadata: Metadata = { title: "Dashboard Kehadiran" };
 export default async function AdminDashboardPage() {
   const session = await auth.api.getSession({ headers: await headers() });
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = todayWIB();
 
   // Ambil data penugasan, absensi hari ini, dan permohonan tukar shift
   const [assignments, pendingUsersCount, standbyCount, pendingSwapsCount] = await Promise.all([
