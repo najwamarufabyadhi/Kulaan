@@ -10,6 +10,7 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: isPostgres ? "postgresql" : "sqlite",
   }),
+  trustedOrigins: ["https://*.vercel.app", "http://localhost:3000"],
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,

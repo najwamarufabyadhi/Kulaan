@@ -1,11 +1,5 @@
-import { PrismaClient } from "@prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import path from "path";
+import { prisma } from "../src/lib/db";
 import { auth } from "../src/lib/auth";
-
-const dbPath = path.join(process.cwd(), "prisma", "dev.db");
-const adapter = new PrismaBetterSqlite3({ url: `file:${dbPath}` });
-const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log("🌱 Menyiapkan Data Demo Kedai Kopi dengan Autentikasi...");
