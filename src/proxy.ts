@@ -18,7 +18,9 @@ export async function proxy(request: NextRequest) {
   }
 
   const sessionToken =
+    request.cookies.get("__Secure-absensi.session_token")?.value ||
     request.cookies.get("absensi.session_token")?.value ||
+    request.cookies.get("__Secure-better-auth.session_token")?.value ||
     request.cookies.get("better-auth.session_token")?.value;
 
   const isPublicRoute = PUBLIC_ROUTES.some((r) => pathname.startsWith(r));
