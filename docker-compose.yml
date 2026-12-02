@@ -1,0 +1,94 @@
+services:
+  # ─── Aplikasi Next.js ─────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DATABASE_URL: ${DATABASE_URL}
+        BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+    container_name: absensi-app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      UPLOAD_DIR: /app/public/uploads/selfies
+      NEXT_PUBLIC_UPLOADS_URL: /uploads/selfies
+      NODE_ENV: production
+    volumes:
+      # Selfie photos persisten di luar container
+      - selfie_uploads:/app/public/uploads/selfies
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - absensi-net
+
+  # ─── PostgreSQL ───────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: absensi-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-absensi_kedai}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - absensi-net
+
+  # ─── Nginx (Reverse Proxy + SSL) ─────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: absensi-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - certbot_www:/var/www/certbot:ro
+      - certbot_conf:/etc/letsencrypt:ro
+    depends_on:
+      - app
+    networks:
+      - absensi-net
+
+  # ─── Certbot (SSL Let's Encrypt) ─────────────────────
+  certbot:
+    image: certbot/certbot:latest
+    container_name: absensi-certbot
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt
+    # Jalankan manual: docker compose run certbot certonly ...
+    profiles:
+      - ssl
+
+volumes:
+  postgres_data:
+    driver: local
+  selfie_uploads:
+    driver: local
+  certbot_www:
+    driver: local
+  certbot_conf:
+    driver: local
+
+networks:
+  absensi-net:
+    driver: bridge
+

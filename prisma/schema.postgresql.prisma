@@ -1,0 +1,302 @@
+// Prisma Schema — Aplikasi Absensi Kedai Kopi
+// Updated: 11 November 2026
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  INACTIVE
+}
+
+enum ShiftType {
+  REGULAR  // Pagi, Sore
+  STANDBY  // Middle — cadangan darurat
+}
+
+enum AttendanceStatus {
+  ON_TIME    // Tepat waktu
+  LATE       // Telat
+  ABSENT     // Tidak hadir (tidak absen sama sekali)
+  NEEDS_FIX  // Lupa absen pulang
+  EMERGENCY  // Berhalangan darurat (digantikan standby)
+  PERMIT     // Izin
+  SICK       // Sakit
+}
+
+enum StandbyStatus {
+  CALLED      // Sudah dipanggil, menunggu respons
+  ACCEPTED    // Menerima panggilan
+  DECLINED    // Menolak panggilan
+  ARRIVED     // Sudah tiba dan absen
+  NO_RESPONSE // Tidak merespons dalam batas waktu
+  CANCELLED   // Panggilan dibatalkan admin
+}
+
+// ─────────────────────────────────────────────
+// MODELS
+// ─────────────────────────────────────────────
+
+model User {
+  id            String     @id @default(cuid())
+  name          String
+  email         String     @unique
+  emailVerified Boolean    @default(false)
+  image         String?
+  username      String?    @unique
+  phone         String?
+  position      String?    // jabatan: barista, kasir, dll.
+  passwordHash  String?
+  role          Role       @default(EMPLOYEE)
+  status        UserStatus @default(PENDING)
+  approvedBy        String?    // id admin yang approve
+  approvedAt        DateTime?
+  shiftRate         Int        @default(100000)
+  standbyBonus      Int        @default(50000)
+  latePenaltyPerMin Int        @default(0)
+  bankName          String?
+  bankAccount       String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  // Relations
+  assignments    ShiftAssignment[]
+  attendances    Attendance[]
+  edits          AttendanceEdit[]
+  standbyCalls   StandbyCall[]      @relation("CalledByUser")
+  requestedSwaps ShiftSwapRequest[] @relation("RequesterSwaps")
+  receivedSwaps  ShiftSwapRequest[] @relation("TargetSwaps")
+
+  @@map("users")
+}
+
+model Shift {
+  id              String    @id @default(cuid())
+  name            String    // "Pagi", "Sore", "Middle"
+  startTime       String    // "07:00" — HH:mm, zona WIB
+  endTime         String    // "15:00" — HH:mm, zona WIB
+  crossesMidnight Boolean   @default(false)
+  color           String    @default("#1F4D36") // hex untuk badge kalender
+  type            ShiftType @default(REGULAR)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  assignments ShiftAssignment[]
+
+  @@map("shifts")
+}
+
+model ShiftAssignment {
+  id        String   @id @default(cuid())
+  userId    String
+  shiftId   String
+  date      DateTime @db.Date // tanggal penugasan, zona WIB
+  note      String?
+  createdBy String   // id admin pembuat jadwal
+  createdAt DateTime @default(now())
+
+  user           User               @relation(fields: [userId], references: [id])
+  shift          Shift              @relation(fields: [shiftId], references: [id])
+  attendance     Attendance?
+  standbyCall    StandbyCall?       @relation("StandbyAssignment")
+  requestedSwaps ShiftSwapRequest[] @relation("RequesterAssignment")
+  targetSwaps    ShiftSwapRequest[] @relation("TargetAssignment")
+
+  @@unique([userId, date, shiftId])
+  @@index([date])
+  @@index([userId, date])
+  @@map("shift_assignments")
+}
+
+model Attendance {
+  id               String           @id @default(cuid())
+  userId           String
+  assignmentId     String           @unique
+  status           AttendanceStatus
+  selfieInPath     String?          // path file selfie absen masuk
+  selfieOutPath    String?          // path file selfie absen pulang (opsional)
+
+  // Clock In
+  clockInAt        DateTime?
+  clockInLat       Float?
+  clockInLng       Float?
+  clockInAccuracy  Float?           // akurasi GPS dalam meter
+  clockInDistanceM Float?           // jarak dari titik kedai dalam meter
+
+  // Clock Out
+  clockOutAt       DateTime?
+  clockOutLat      Float?
+  clockOutLng      Float?
+  clockOutAccuracy Float?
+  clockOutDistanceM Float?
+
+  // Computed
+  lateMinutes      Int?             // menit keterlambatan
+  workedMinutes    Int?             // total menit kerja
+
+  // Izin / Sakit
+  note             String?          // keterangan — wajib bila SICK
+  submittedAt      DateTime         @default(now())
+
+  user       User            @relation(fields: [userId], references: [id])
+  assignment ShiftAssignment @relation(fields: [assignmentId], references: [id])
+  edits      AttendanceEdit[]
+  standbyCall StandbyCall?   @relation("ReplacedAttendance")
+  checklists ShiftChecklistLog[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("attendances")
+}
+
+model AttendanceEdit {
+  id           String   @id @default(cuid())
+  attendanceId String
+  editedBy     String   // id admin
+  oldValue     Json     // snapshot nilai lama
+  newValue     Json     // snapshot nilai baru
+  reason       String   // alasan koreksi — wajib
+  editedAt     DateTime @default(now())
+
+  attendance Attendance @relation(fields: [attendanceId], references: [id])
+  editor     User       @relation(fields: [editedBy], references: [id])
+
+  @@index([attendanceId])
+  @@map("attendance_edits")
+}
+
+model StandbyCall {
+  id                   String        @id @default(cuid())
+  standbyAssignmentId  String        @unique // ShiftAssignment karyawan Middle yang dipanggil
+  replacedAttendanceId String?       @unique // Attendance karyawan yang digantikan
+  calledBy             String        // id admin
+  reason               String        // alasan darurat
+  status               StandbyStatus @default(CALLED)
+  calledAt             DateTime      @default(now())
+  respondedAt          DateTime?
+  arrivedAt            DateTime?
+  responseTimeoutAt    DateTime?     // deadline respons
+
+  standbyAssignment  ShiftAssignment  @relation("StandbyAssignment", fields: [standbyAssignmentId], references: [id])
+  replacedAttendance Attendance?      @relation("ReplacedAttendance", fields: [replacedAttendanceId], references: [id])
+  caller             User             @relation("CalledByUser", fields: [calledBy], references: [id])
+
+  @@index([status])
+  @@map("standby_calls")
+}
+
+model Setting {
+  id                     String  @id @default(cuid())
+  storeName              String  @default("Kedai Kopi")
+  storeLat               Float?  // koordinat latitude kedai
+  storeLng               Float?  // koordinat longitude kedai
+  radiusMeters           Int     @default(100)   // radius geofencing
+  lateToleranceMinutes   Int     @default(10)    // toleransi telat
+  earlyClockInMinutes    Int     @default(30)    // window absen sebelum shift
+  maxGpsAccuracyMeters   Int     @default(100)   // akurasi GPS minimum
+  standbyResponseMinutes Int     @default(15)    // batas waktu respons standby
+  requireIzinNote        Boolean @default(false) // izin wajib keterangan
+
+  @@map("settings")
+}
+
+model ShiftSwapRequest {
+  id                    String    @id @default(cuid())
+  requesterId           String
+  requesterAssignmentId String
+  targetUserId          String
+  targetAssignmentId    String
+  reason                String
+  targetStatus          String    @default("PENDING") // PENDING | ACCEPTED | DECLINED
+  adminStatus           String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewedBy            String?
+  reviewedAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  requester           User            @relation("RequesterSwaps", fields: [requesterId], references: [id])
+  targetUser          User            @relation("TargetSwaps", fields: [targetUserId], references: [id])
+  requesterAssignment ShiftAssignment @relation("RequesterAssignment", fields: [requesterAssignmentId], references: [id])
+  targetAssignment    ShiftAssignment @relation("TargetAssignment", fields: [targetAssignmentId], references: [id])
+
+  @@index([requesterId])
+  @@index([targetUserId])
+  @@index([adminStatus])
+  @@map("shift_swap_requests")
+}
+
+model ShiftChecklistLog {
+  id           String     @id @default(cuid())
+  attendanceId String
+  type         String     // "OPENING" | "CLOSING"
+  items        String     // JSON string list items and check state
+  completedAt  DateTime   @default(now())
+  completedBy  String
+
+  attendance   Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+
+  @@index([attendanceId])
+  @@index([type])
+  @@map("shift_checklist_logs")
+}
+
+// Better Auth — session table (required by better-auth)
+model Session {
+  id        String   @id
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?
+  expiresAt             DateTime?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verifications")
+}

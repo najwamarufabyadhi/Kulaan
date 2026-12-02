@@ -1,26 +1,175 @@
 @import "tailwindcss";
 
+/* Cache buster: 2026-11-11 14:45:00 */
+
+
+/* ─────────────────────────────────────────────────────────────
+   DESIGN TOKENS & UTILITIES — TEMA KULAAN / KEDAI KOPI (#0b5d38)
+   ───────────────────────────────────────────────────────────── */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand Theme Colors */
+  --brand-primary: #0b5d38;
+  --brand-dark: #08482b;
+  --brand-deep: #05331e;
+  --brand-light: #e6f4ed;
+  --brand-cream: #f4f8f5;
+  --brand-coffee: #8B5E3C;
+  --brand-coffee-lt: #C8956A;
+
+  /* Status Colors */
+  --status-ontime: #10B981;
+  --status-late: #F59E0B;
+  --status-absent: #EF4444;
+  --status-idle: #64748B;
+  --status-permit: #0284C7;
+  --status-sick: #8B5CF6;
+  --status-emergency: #F97316;
+
+  /* Base System */
+  --background: #f4f6f8;
+  --foreground: #0F172A;
+  --primary: #0b5d38;
+  --primary-foreground: #FFFFFF;
+  --border: #E2E8F0;
+  --input: #FFFFFF;
+  --ring: #0b5d38;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --font-sans: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-brand-primary: #0b5d38;
+  --color-brand-dark: #08482b;
+  --color-brand-deep: #05331e;
+  --color-brand-light: #e6f4ed;
+  --color-brand-cream: #f4f8f5;
+  --color-brand-coffee: #8B5E3C;
+  --color-brand-coffee-lt: #C8956A;
+
+  --color-status-ontime: #10B981;
+  --color-status-late: #F59E0B;
+  --color-status-absent: #EF4444;
+  --color-status-idle: #64748B;
+  --color-status-permit: #0284C7;
+  --color-status-sick: #8B5CF6;
+  --color-status-emergency: #F97316;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ─────────────────────────────────────────────────────────────
+   EXPLICIT COLOR UTILITIES (Guaranteed Zero-Fail Styling)
+   ───────────────────────────────────────────────────────────── */
+
+/* Backgrounds */
+.bg-brand-primary { background-color: #2B9E93 !important; }
+.bg-brand-dark    { background-color: #207870 !important; }
+.bg-brand-deep    { background-color: #175852 !important; }
+.bg-brand-light   { background-color: #E8F6F4 !important; }
+.bg-brand-cream   { background-color: #F5F8F8 !important; }
+.bg-brand-coffee  { background-color: #8B5E3C !important; }
+
+.hover\:bg-brand-primary:hover { background-color: #2B9E93 !important; }
+.hover\:bg-brand-dark:hover    { background-color: #207870 !important; }
+.hover\:bg-brand-light:hover   { background-color: #E8F6F4 !important; }
+
+/* Text */
+.text-brand-primary { color: #2B9E93 !important; }
+.text-brand-dark    { color: #207870 !important; }
+.text-brand-deep    { color: #175852 !important; }
+.text-brand-light   { color: #E8F6F4 !important; }
+.text-brand-coffee  { color: #8B5E3C !important; }
+
+/* Borders */
+.border-brand-primary { border-color: #2B9E93 !important; }
+.border-brand-light   { border-color: #E8F6F4 !important; }
+.border-brand-dark    { border-color: #207870 !important; }
+
+/* ─────────────────────────────────────────────────────────────
+   BASE RESETS & BODY
+   ───────────────────────────────────────────────────────────── */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #F5F8F8 !important;
+  color: #0F172A;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   COMPONENT STYLES (PosyMart Clean Soft Elevation)
+   ───────────────────────────────────────────────────────────── */
+
+/* Tombol Absen Utama Mobile */
+.btn-absen {
+  width: 100%;
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 14px 0 rgba(43, 158, 147, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+.btn-absen:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 6px 0 rgba(43, 158, 147, 0.25);
+}
+
+/* Sidebar Admin Desktop */
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  text-decoration: none;
+}
+.sidebar-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+.sidebar-link.active {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* Card Modern Elevation */
+.card-modern {
+  background: #FFFFFF;
+  border-radius: 1rem;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.card-modern:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+}
+
+/* Status Badges */
+.badge-ontime    { background-color: #DCFCE7 !important; color: #15803D !important; border: 1px solid #BBF7D0 !important; }
+.badge-late      { background-color: #FEF3C7 !important; color: #B45309 !important; border: 1px solid #FDE68A !important; }
+.badge-absent    { background-color: #FEE2E2 !important; color: #B91C1C !important; border: 1px solid #FECACA !important; }
+.badge-idle      { background-color: #F1F5F9 !important; color: #475569 !important; border: 1px solid #E2E8F0 !important; }
+.badge-permit    { background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #BAE6FD !important; }
+.badge-sick      { background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #E9D5FF !important; }
+.badge-emergency { background-color: #FFEDD5 !important; color: #C2410C !important; border: 1px solid #FED7AA !important; }
