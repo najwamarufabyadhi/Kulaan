@@ -30,6 +30,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatDateShort, formatTime } from "@/lib/time";
+import SelfiePreviewButton from "@/components/admin/SelfiePreviewButton";
 
 export default function AdminAbsensiPage() {
   const [attendances, setAttendances] = useState<any[]>([]);
@@ -262,6 +263,7 @@ export default function AdminAbsensiPage() {
                   <th className="py-3.5 px-4 w-44 text-center">Jam Kerja</th>
                   <th className="py-3.5 px-4 w-28 text-center">Durasi</th>
                   <th className="py-3.5 px-4 w-32 text-center">SOP Bar</th>
+                  <th className="py-3.5 px-4 w-20 text-center">Foto</th>
                   <th className="py-3.5 px-4 min-w-[200px]">Keterangan</th>
                   <th className="py-3.5 px-4 w-32 text-center">Aksi</th>
                 </tr>
@@ -348,6 +350,19 @@ export default function AdminAbsensiPage() {
                           <ListTodo className="w-3.5 h-3.5 text-[#0b5d38]" />
                           <span>{item.checklists.length} Checklist</span>
                         </button>
+                      ) : (
+                        <span className="text-slate-300 text-xs">—</span>
+                      )}
+                    </td>
+
+                    {/* Foto Masuk */}
+                    <td className="py-3.5 px-4 whitespace-nowrap text-center">
+                      {item.selfieInPath ? (
+                        <SelfiePreviewButton
+                          src={item.selfieInPath}
+                          employeeName={item.user.name}
+                          subtitle={`${formatDateShort(item.assignment.date)} • Shift ${item.assignment.shift.name}${item.clockInAt ? ` • Masuk ${formatTime(item.clockInAt)} WIB` : ""}`}
+                        />
                       ) : (
                         <span className="text-slate-300 text-xs">—</span>
                       )}

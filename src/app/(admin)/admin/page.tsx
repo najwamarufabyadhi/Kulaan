@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import LiveClockGreen from "@/components/admin/LiveClockGreen";
+import SelfiePreviewButton from "@/components/admin/SelfiePreviewButton";
 
 export const metadata: Metadata = { title: "Dashboard Kehadiran" };
 
@@ -339,13 +340,11 @@ export default async function AdminDashboardPage() {
                         </td>
                         <td className="py-3 px-4 text-center">
                           {att?.selfieInPath ? (
-                            <div className="w-8 h-8 rounded-lg overflow-hidden border border-slate-200 mx-auto bg-slate-100 shadow-2xs">
-                              <img
-                                src={att.selfieInPath}
-                                alt="Selfie"
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
+                            <SelfiePreviewButton
+                              src={att.selfieInPath}
+                              employeeName={a.user.name}
+                              subtitle={`${formatDateShort(a.date)} • Shift ${a.shift.name}${att.clockInAt ? ` • Masuk ${formatTime(att.clockInAt)} WIB` : ""}`}
+                            />
                           ) : (
                             <span className="text-slate-300">-</span>
                           )}
